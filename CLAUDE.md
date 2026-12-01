@@ -54,6 +54,17 @@ confident, craft-led.
   would put one region in front of every page request.
 - Fabric availability: `status` column, `available` | `in-making`, shown with
   `src/components/site/making-badge.tsx`.
+- **The admin installs as its own phone app** ("Fanaar Admin": Safari → Share
+  → Add to Home Screen). It has its own manifest
+  (`/manifest-admin.webmanifest`) and icons (`public/icons/admin-*`), set in
+  `app/admin/layout.tsx`. That only works because the storefront's manifest
+  and icons are config-based (root layout + `app/manifest.webmanifest/route.ts`)
+  — file-based ones would override the admin's. Keep both files outside
+  `/admin`: middleware redirects anything there to the login page.
+- Admin chrome: sidebar from `lg` up, top bar + bottom tab bar below it
+  (`admin-mobile-nav.tsx`); both read `components/admin/nav.ts`. Inside the
+  installed app there's no back button — links out of the admin open in a
+  new tab.
 
 ## Project rules
 

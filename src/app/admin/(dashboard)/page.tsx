@@ -95,7 +95,7 @@ export default async function AdminDashboardPage() {
       <h1 className="text-2xl font-bold tracking-tight text-neutral-900">Dashboard</h1>
       <p className="mt-1.5 text-sm text-neutral-500">Everything on the Fanaar storefront.</p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {tiles.map((tile) => (
           <Link
             key={tile.href}

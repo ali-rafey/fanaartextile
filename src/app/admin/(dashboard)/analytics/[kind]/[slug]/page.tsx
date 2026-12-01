@@ -127,7 +127,7 @@ export default async function ItemAnalyticsPage({
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
       {header}
 
-      <div className={`grid gap-3 sm:grid-cols-2 ${kind === "blog" ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+      <div className={`grid grid-cols-2 gap-3 ${kind === "blog" ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         <StatTile
           label="Impressions"
           value={formatCount(current.cards.impressions)}

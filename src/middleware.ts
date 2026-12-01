@@ -33,6 +33,6 @@ export const config = {
   // analytics collector (it filters bots itself) so the check never adds
   // latency where it isn't needed.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|images/|videos/|robots.txt|sitemap.xml|manifest.webmanifest|llms.txt|llms-full.txt|317a2b972d391287c5876b89f6487008.txt|api/seen).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|icons/|images/|videos/|robots.txt|sitemap.xml|manifest.webmanifest|manifest-admin.webmanifest|llms.txt|llms-full.txt|317a2b972d391287c5876b89f6487008.txt|api/seen).*)",
   ],
 };

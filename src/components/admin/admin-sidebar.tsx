@@ -3,33 +3,25 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Icon, type IconName } from "@/components/admin/icons";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-
-const NAV_LINKS: { href: string; label: string; icon: IconName; exact: boolean }[] = [
-  { href: "/admin", label: "Dashboard", icon: "grid", exact: true },
-  { href: "/admin/analytics", label: "Analytics", icon: "chart", exact: false },
-  { href: "/admin/hero", label: "Hero Video", icon: "play", exact: false },
-  { href: "/admin/fabrics", label: "Fabrics", icon: "layers", exact: false },
-  { href: "/admin/threads", label: "Threads", icon: "spool", exact: false },
-  { href: "/admin/blogs", label: "Journal", icon: "book", exact: false },
-  { href: "/admin/feedback", label: "Feedback", icon: "chat", exact: false },
-];
+import { Icon } from "@/components/admin/icons";
+import { ADMIN_NAV, badgeCount, isActive, signOut } from "@/components/admin/nav";
 
 /**
  * Pinterest-style rail: white, borderless, with pill nav items that fill grey
- * on hover and go solid black when active.
+ * on hover and go solid black when active. Desktop only — phones get the
+ * top bar and bottom tabs in admin-mobile-nav.tsx.
  */
-export default function AdminSidebar({ adminEmail }: { adminEmail: string }) {
+export default function AdminSidebar({
+  adminEmail,
+  unread = 0,
+}: {
+  adminEmail: string;
+  unread?: number;
+}) {
   const pathname = usePathname();
 
-  async function signOut() {
-    await getSupabaseBrowserClient().auth.signOut();
-    window.location.assign("/admin/login");
-  }
-
   return (
-    <aside className="sticky top-0 flex h-svh w-64 shrink-0 flex-col bg-white px-3 py-5">
+    <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col bg-white px-3 py-5 lg:flex">
       <Link
         href="/admin"
         className="flex items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-neutral-100"
@@ -47,10 +39,8 @@ export default function AdminSidebar({ adminEmail }: { adminEmail: string }) {
       </Link>
 
       <nav className="mt-6 flex flex-1 flex-col gap-1.5">
-        {NAV_LINKS.map((link) => {
-          const active = link.exact
-            ? pathname === link.href
-            : pathname.startsWith(link.href);
+        {ADMIN_NAV.map((link) => {
+          const active = isActive(link, pathname);
           return (
             <Link
               key={link.href}
@@ -64,7 +54,17 @@ export default function AdminSidebar({ adminEmail }: { adminEmail: string }) {
               }`}
             >
               <Icon name={link.icon} />
-              {link.label}
+              <span className="flex-1">{link.label}</span>
+              {link.inbox && unread > 0 ? (
+                <span
+                  className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold ${
+                    active ? "bg-white text-neutral-900" : "bg-neutral-900 text-white"
+                  }`}
+                >
+                  {badgeCount(unread)}
+                  <span className="sr-only"> unread</span>
+                </span>
+              ) : null}
             </Link>
           );
         })}
@@ -75,12 +75,16 @@ export default function AdminSidebar({ adminEmail }: { adminEmail: string }) {
           {adminEmail}
         </p>
         <div className="mt-2 flex items-center gap-1">
-          <Link
+          {/* A new tab: from the installed phone app there is no back button
+              to find the way home again. */}
+          <a
             href="/"
+            target="_blank"
+            rel="noopener"
             className="flex-1 rounded-full px-3 py-2 text-center text-xs font-semibold text-neutral-600 transition-colors hover:bg-neutral-200/70"
           >
             View site
-          </Link>
+          </a>
           <button
             type="button"
             onClick={signOut}

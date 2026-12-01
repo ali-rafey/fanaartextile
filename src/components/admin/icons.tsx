@@ -9,7 +9,18 @@ const base = {
   "aria-hidden": true,
 };
 
-export type IconName = "grid" | "chart" | "play" | "layers" | "spool" | "book" | "chat";
+export type IconName =
+  | "grid"
+  | "chart"
+  | "play"
+  | "layers"
+  | "spool"
+  | "book"
+  | "chat"
+  | "more"
+  | "refresh"
+  | "external"
+  | "logout";
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
   return (
@@ -58,6 +69,33 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
       )}
       {name === "chat" && (
         <path d="M20.5 11.4c0 3.9-3.8 7-8.5 7-1 0-2-.1-2.9-.4l-5 1.6 1.7-4.2a6.6 6.6 0 0 1-2.3-4.9c0-3.9 3.8-7 8.5-7s8.5 3.1 8.5 7Z" />
+      )}
+      {name === "more" && (
+        <>
+          <circle cx="5.5" cy="12" r="1.3" />
+          <circle cx="12" cy="12" r="1.3" />
+          <circle cx="18.5" cy="12" r="1.3" />
+        </>
+      )}
+      {name === "refresh" && (
+        <>
+          <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+          <path d="M20 4.5v4.2h-4.2" />
+        </>
+      )}
+      {name === "external" && (
+        <>
+          <path d="M14 4h6v6" />
+          <path d="M20 4 11 13" />
+          <path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" />
+        </>
+      )}
+      {name === "logout" && (
+        <>
+          <path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14" />
+          <path d="M10 16l-4-4 4-4" />
+          <path d="M6 12h10" />
+        </>
       )}
     </svg>
   );

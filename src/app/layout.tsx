@@ -75,6 +75,14 @@ export const metadata: Metadata = {
   },
   category: "Textiles",
   formatDetection: { telephone: false },
+  // Declared here rather than as app/icon.png / app/manifest.ts: file-based
+  // metadata can't be overridden per section, and the admin portal needs its
+  // own manifest and icon to install as a separate home-screen app.
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/icon.png", sizes: "512x512", type: "image/png" }],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {

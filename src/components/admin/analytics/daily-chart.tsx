@@ -45,7 +45,7 @@ export default function DailyChart({ days, label = "Views per day" }: { days: Da
     const frame = frameRef.current;
     if (!frame) return;
     const observer = new ResizeObserver(([entry]) => {
-      setW(Math.max(320, Math.round(entry.contentRect.width)));
+      setW(Math.max(240, Math.round(entry.contentRect.width)));
     });
     observer.observe(frame);
     return () => observer.disconnect();

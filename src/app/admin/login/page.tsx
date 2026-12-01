@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
     "w-full rounded-2xl bg-neutral-100 px-4 py-3 text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:bg-white focus:ring-2 focus:ring-neutral-900";
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-white px-6">
+    <div className="admin-app flex min-h-svh items-center justify-center bg-white px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="w-full max-w-sm">
         <div className="text-center">
           <span className="font-display text-2xl tracking-[0.3em] text-neutral-900">FANAAR</span>

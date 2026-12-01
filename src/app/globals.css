@@ -74,3 +74,43 @@ body {
     scroll-behavior: smooth;
   }
 }
+
+/* ── The admin portal as a phone app ────────────────────────────────────────
+   Installed from Safari (Share → Add to Home Screen) the admin runs without
+   browser chrome, so it has to behave like an app. */
+.admin-app {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* White behind the rubber-band overscroll, not the storefront's ivory. */
+body:has(.admin-app) {
+  background-color: #fff;
+}
+
+/* iOS zooms the page in whenever a field under 16px gets focus, and inside the
+   installed app there's no browser control to zoom back out. Touch screens get
+   16px fields; mouse-driven desktops keep the compact admin size. (Unlayered,
+   so it outranks Tailwind's text-sm utility on the same fields.) */
+@media (hover: none) and (pointer: coarse) {
+  .admin-app :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px;
+  }
+}
+
+@keyframes admin-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes admin-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
