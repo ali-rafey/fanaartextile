@@ -20,10 +20,19 @@ export async function middleware(request: NextRequest) {
   return NextResponse.next();
 }
 
+/*
+ * Still `middleware.ts` on purpose. Next.js 16 renames this convention to
+ * `proxy.ts`, but a proxy runs on the Node.js runtime only — on Vercel that
+ * puts one region in front of every page request, cached ones included, which
+ * is slower for overseas buyers than this edge function. Revisit when proxy
+ * can run at the edge.
+ */
 export const config = {
-  // Run on pages, but skip static assets, images and the SEO files so the
-  // bot check never adds latency to cached responses.
+  // Run on pages, but skip static assets, images, the SEO/AI files (any agent
+  // may read llms.txt — it is the point of it), the IndexNow key and the
+  // analytics collector (it filters bots itself) so the check never adds
+  // latency where it isn't needed.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|images/|robots.txt|sitemap.xml|manifest.webmanifest).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|images/|videos/|robots.txt|sitemap.xml|manifest.webmanifest|llms.txt|llms-full.txt|317a2b972d391287c5876b89f6487008.txt|api/seen).*)",
   ],
 };

@@ -4,19 +4,14 @@ import Reveal from "@/components/site/reveal";
 import SiteFooter from "@/components/site/site-footer";
 import SiteHeader from "@/components/site/site-header";
 import { CONTACT_DETAILS, CONTACT_HERO } from "@/content/contact";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact Us",
   description:
     "Contact Fanaar Textile for fabric sourcing, sample requests, production runs or collaborations. Email hello@fanaar.com and a real person will reply.",
-  alternates: { canonical: "/contact" },
-  openGraph: {
-    title: "Contact Us · Fanaar Textile",
-    description:
-      "Contact Fanaar Textile for fabric sourcing, sample requests, production runs or collaborations. Email hello@fanaar.com and a real person will reply.",
-    url: "/contact",
-  },
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

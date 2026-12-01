@@ -67,8 +67,13 @@ export default async function AdminFabricsPage() {
                 </p>
               </div>
 
-              <div className="hidden w-24 shrink-0 sm:block">
+              <div className="hidden w-24 shrink-0 flex-col items-start gap-1 sm:flex">
                 <StatusPill published={fabric.published} />
+                {fabric.status === "in-making" ? (
+                  <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                    In making
+                  </span>
+                ) : null}
               </div>
 
               <RowActions

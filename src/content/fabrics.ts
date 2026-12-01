@@ -15,9 +15,24 @@ export interface FabricSpec {
   width: string;
 }
 
+/**
+ * Availability, set per fabric in the admin portal. "in-making" is cloth that
+ * is still being developed or produced — shown on the site with a badge.
+ */
+export type FabricStatus = "available" | "in-making";
+
+export const FABRIC_STATUS_LABEL: Record<FabricStatus, string> = {
+  available: "Available",
+  "in-making": "In making",
+};
+
 export interface Fabric {
   slug: string;
   name: string;
+  /** Defaults to "available" when unset (the built-in catalogue). */
+  status?: FabricStatus;
+  /** Last edit in the admin portal (ISO), when the fabric comes from the database. */
+  updatedAt?: string;
   /** "Woven" | "Knit" — the family, shown as an eyebrow. */
   family: string;
   /** Short category descriptor, e.g. "Diagonal twill weave". */

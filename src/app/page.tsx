@@ -4,14 +4,10 @@ import CategorySection from "@/components/site/category-section";
 import FeaturedBlogs from "@/components/site/featured-blogs";
 import Hero from "@/components/site/hero";
 import ProcessSection from "@/components/site/process-section";
-import { SITE_DESCRIPTION, organizationJsonLd } from "@/lib/seo";
+import { SITE_DESCRIPTION, organizationJsonLd, pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  // Homepage keeps the brand-led default title from the root layout.
-  description: SITE_DESCRIPTION,
-  alternates: { canonical: "/" },
-  openGraph: { url: "/", description: SITE_DESCRIPTION },
-};
+// Homepage keeps the brand-led default title from the root layout.
+export const metadata: Metadata = pageMetadata({ description: SITE_DESCRIPTION, path: "/" });
 
 export default function HomePage() {
   return (

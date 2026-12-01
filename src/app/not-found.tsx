@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteFooter from "@/components/site/site-footer";
 import SiteHeader from "@/components/site/site-header";
+import { TrackSkip } from "@/components/analytics/track";
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -14,6 +15,7 @@ export default function NotFound() {
     <>
       <SiteHeader />
       <main className="bg-ivory">
+        <TrackSkip />
         <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-6 py-24 text-center">
           <p className="font-mono text-[0.7rem] uppercase tracking-[0.4em] text-clay">404</p>
           <h1 className="mt-6 font-display text-5xl leading-[1.05] tracking-tight text-ink md:text-6xl">

@@ -22,6 +22,7 @@ export interface ThreadRow {
   alt: string;
   sort_order: number;
   published: boolean;
+  updated_at?: string;
 }
 
 export function rowToThread(row: ThreadRow): Thread {
@@ -32,6 +33,7 @@ export function rowToThread(row: ThreadRow): Thread {
     properties: row.properties ?? [],
     image: row.image,
     alt: row.alt || row.name,
+    updatedAt: row.updated_at,
   };
 }
 

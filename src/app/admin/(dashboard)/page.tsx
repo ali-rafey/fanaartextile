@@ -6,6 +6,8 @@ import { listAllFabrics } from "@/lib/db/fabrics";
 import { listAllThreads } from "@/lib/db/threads";
 import { countNewFeedback } from "@/lib/db/feedback";
 import { getStorage } from "@/lib/storage";
+import { getAnalytics } from "@/lib/db/analytics";
+import { formatCount } from "@/components/admin/analytics/format";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +21,13 @@ async function safeCount(load: () => Promise<{ length: number }>) {
 }
 
 export default async function AdminDashboardPage() {
-  const [heroVideo, fabricCount, threadCount, postCount, unread] = await Promise.all([
+  const [heroVideo, fabricCount, threadCount, postCount, unread, week] = await Promise.all([
     getStorage().getHeroVideo().catch(() => null),
     safeCount(listAllFabrics),
     safeCount(listAllThreads),
     safeCount(listAllPosts),
     countNewFeedback().catch(() => 0),
+    getAnalytics(7).catch(() => null),
   ]);
 
   const tiles: {
@@ -34,6 +37,15 @@ export default async function AdminDashboardPage() {
     value: string;
     hint: string;
   }[] = [
+    {
+      href: "/admin/analytics?range=7",
+      icon: "chart",
+      label: "Analytics",
+      value: week ? formatCount(week.current.totals.views) : "—",
+      hint: week
+        ? `views from ${formatCount(week.current.totals.visitors)} people, last 7 days`
+        : "run the v4 SQL to start storing",
+    },
     {
       href: "/admin/hero",
       icon: "play",

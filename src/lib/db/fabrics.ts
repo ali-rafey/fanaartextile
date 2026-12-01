@@ -1,5 +1,5 @@
 import "server-only";
-import { FABRICS, type Fabric } from "@/content/fabrics";
+import { FABRICS, type Fabric, type FabricStatus } from "@/content/fabrics";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -25,12 +25,21 @@ export interface FabricRow {
   featured_label: string | null;
   sort_order: number;
   published: boolean;
+  /** Absent until the v4 section of supabase/schema.sql has been run. */
+  status?: FabricStatus;
+  created_at?: string;
+  updated_at?: string;
 }
+
+export const fabricStatus = (value: unknown): FabricStatus =>
+  value === "in-making" ? "in-making" : "available";
 
 export function rowToFabric(row: FabricRow): Fabric {
   return {
     slug: row.slug,
     name: row.name,
+    status: fabricStatus(row.status),
+    updatedAt: row.updated_at,
     family: row.family,
     category: row.category,
     tagline: row.tagline,
@@ -94,9 +103,21 @@ export async function getFabricRow(id: string): Promise<FabricRow | null> {
 }
 
 export async function upsertFabric(row: Partial<FabricRow> & { slug: string; name: string }) {
+  const client = getSupabaseAdminClient();
   const payload = { ...row, updated_at: new Date().toISOString() };
-  const { error } = await getSupabaseAdminClient().from("fabrics").upsert(payload);
-  if (error) throw new Error(error.message);
+  const { error } = await client.from("fabrics").upsert(payload);
+  if (!error) return;
+
+  // Before the v4 migration the table has no `status` column. Save the rest of
+  // the edit rather than lose it; the editor explains how to enable status.
+  if ("status" in payload && /\bstatus\b/.test(error.message)) {
+    const { status: _status, ...withoutStatus } = payload;
+    void _status;
+    const retry = await client.from("fabrics").upsert(withoutStatus);
+    if (!retry.error) return;
+    throw new Error(retry.error.message);
+  }
+  throw new Error(error.message);
 }
 
 export async function deleteFabric(id: string) {

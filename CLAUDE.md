@@ -34,12 +34,31 @@ confident, craft-led.
   photos go in `public/images/process/`; wire one in by setting that step's
   `image` path — placeholders render until then. Scroll-reveal animation is
   `src/components/site/reveal.tsx`.
+- **Live host is `https://www.fanaar.online`** (`SITE_URL` in `src/lib/seo.ts`;
+  Vercel 308s the bare domain to www). Canonicals, sitemap, llms.txt and the
+  only host where the Meta pixel and analytics run all derive from it.
+- **Page metadata goes through `pageMetadata()`** in `src/lib/seo.ts` — Next
+  replaces nested `openGraph`/`twitter` objects wholesale, so hand-rolled
+  per-page metadata loses the share image. No canonical in the root layout.
+- **Measurement** (`src/components/analytics.tsx`): Meta pixel (ID in
+  `src/lib/meta-pixel.ts`; route-change PageView + ViewContent in
+  `analytics/meta-pixel-events.tsx`; `metaTrack("Lead")` on the contact form)
+  and the first-party tracker (`analytics/tracker.tsx` → `POST /api/seen` →
+  Supabase `analytics_*` tables, read by `/admin/analytics`). Both are
+  off in `/admin` and off any host but the live one. Detail pages render
+  `<TrackView>`; listing-card links spread `trackCard(kind, slug)`.
+- Content edits call `revalidateSite()` (`src/lib/revalidate-site.ts`) — the
+  navbar panels put every fabric/thread/article on every page — and ping
+  IndexNow (`src/lib/indexnow.ts`, production only).
+- `middleware.ts` stays (not `proxy.ts`): proxy is Node-only, which on Vercel
+  would put one region in front of every page request.
+- Fabric availability: `status` column, `available` | `in-making`, shown with
+  `src/components/site/making-badge.tsx`.
 
 ## Project rules
 
-- **Build ONLY what the owner explicitly asks for.** Roadmap (products &
-  categories, blogs, feedback, auth) is placeholder-only until requested.
-- Admin portal has NO auth yet — it arrives with the Supabase integration.
-  Don't deploy publicly before that.
-- Supabase project doesn't exist yet; owner will provide keys. Integration
-  steps are in README → "Integrating Supabase".
+- **Build ONLY what the owner explicitly asks for.**
+- Admin is behind Supabase auth + the `ADMIN_EMAILS` allowlist
+  (`src/lib/auth.ts`, `src/lib/supabase/middleware.ts`).
+- Schema changes go in `supabase/schema.sql` as a new, re-runnable section;
+  the owner runs it in the Supabase SQL editor.

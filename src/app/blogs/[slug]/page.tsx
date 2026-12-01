@@ -3,14 +3,39 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/seo/json-ld";
+import { TrackView, trackCard } from "@/components/analytics/track";
 import BlogPlaceholder from "@/components/site/blog-placeholder";
 import Reveal from "@/components/site/reveal";
 import SiteFooter from "@/components/site/site-footer";
 import SiteHeader from "@/components/site/site-header";
+import type { BlogPost } from "@/content/blogs";
 import { getPublishedPost, listPublishedPosts } from "@/lib/db/blogs";
-import { SITE_NAME, absoluteUrl, breadcrumbJsonLd } from "@/lib/seo";
+import {
+  SITE_NAME,
+  absoluteUrl,
+  breadcrumbJsonLd,
+  clip,
+  pageMetadata,
+  publisherJsonLd,
+  toIsoDate,
+} from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Static and cached at the edge (it was rendered on every request, which made
+// each visit and every crawl wait on the database). Admin saves refresh it
+// immediately; the hour is a backstop for edits made outside the portal.
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const posts = await listPublishedPosts();
+  return posts.filter((post) => post.href.startsWith("/blogs/")).map((post) => ({ slug: post.id }));
+}
+
+/** ISO dates for structured data: the written date, else when it was created. */
+function articleDates(post: BlogPost) {
+  const published = toIsoDate(post.date) ?? post.createdAt?.slice(0, 10);
+  const modified = post.updatedAt ?? published;
+  return { published, modified };
+}
 
 export async function generateMetadata({
   params,
@@ -19,20 +44,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPublishedPost(slug);
-  if (!post) return { title: "Article not found" };
+  if (!post) return { title: "Article not found", robots: { index: false, follow: true } };
+  const { published, modified } = articleDates(post);
 
-  return {
+  return pageMetadata({
     title: post.title,
-    description: post.excerpt,
-    alternates: { canonical: `/blogs/${slug}` },
-    openGraph: {
-      type: "article",
-      title: post.title,
-      description: post.excerpt,
-      url: `/blogs/${slug}`,
-      ...(post.image ? { images: [{ url: absoluteUrl(post.image) }] } : {}),
-    },
-  };
+    description: clip(post.excerpt || post.body || post.title),
+    path: `/blogs/${slug}`,
+    image: post.image ? { url: post.image, alt: post.alt } : null,
+    article: { publishedTime: published, modifiedTime: modified, section: post.category },
+  });
 }
 
 /** One paragraph per blank line, the way the admin's textarea is written. */
@@ -63,17 +84,28 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const shareUrl = encodeURIComponent(absoluteUrl(post.href));
   const shareText = encodeURIComponent(post.title);
 
+  // datePublished must be ISO 8601 — it was the display string ("July 2026"),
+  // which is invalid structured data.
+  const { published, modified } = articleDates(post);
+  const articleUrl = absoluteUrl(post.href);
+  const articleText = body.join("\n\n");
   const articleJsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
+    "@id": `${articleUrl}#article`,
     headline: post.title,
     description: post.excerpt,
     articleSection: post.category,
-    url: absoluteUrl(post.href),
-    ...(post.image ? { image: absoluteUrl(post.image) } : {}),
-    ...(post.date ? { datePublished: post.date } : {}),
-    author: { "@type": "Organization", name: SITE_NAME },
-    publisher: { "@type": "Organization", name: SITE_NAME },
+    url: articleUrl,
+    mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
+    inLanguage: "en",
+    ...(post.image ? { image: [absoluteUrl(post.image)] } : {}),
+    ...(published ? { datePublished: published } : {}),
+    ...(modified ? { dateModified: modified } : {}),
+    ...(post.readTime ? { timeRequired: post.readTime } : {}),
+    wordCount: articleText.split(/\s+/).filter(Boolean).length,
+    author: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/about") },
+    publisher: publisherJsonLd(),
   };
 
   return (
@@ -88,6 +120,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       />
       <SiteHeader />
       <main className="bg-ivory">
+        <TrackView kind="blog" slug={post.id} title={post.title} />
         {/* Title block — centred, the way a printed piece opens */}
         <header className="mx-auto max-w-3xl px-6 pt-16 pb-12 text-center md:pt-24 md:pb-16">
           <Reveal>
@@ -166,7 +199,12 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 </p>
                 <div className="mt-8 grid gap-8 sm:grid-cols-2">
                   {related.map((other) => (
-                    <Link key={other.href} href={other.href} className="group block">
+                    <Link
+                      key={other.href}
+                      href={other.href}
+                      {...trackCard("blog", other.id)}
+                      className="group block"
+                    >
                       <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-ink/5">
                         {other.image ? (
                           <Image
@@ -201,7 +239,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               <ul className="mt-5 space-y-6">
                 {recent.map((other) => (
                   <li key={other.href}>
-                    <Link href={other.href} className="group block">
+                    <Link href={other.href} {...trackCard("blog", other.id)} className="group block">
                       <span className="block font-mono text-[0.52rem] uppercase tracking-[0.2em] text-clay">
                         {other.category}
                       </span>

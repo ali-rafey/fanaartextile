@@ -3,15 +3,30 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/seo/json-ld";
+import { TrackView, trackCard } from "@/components/analytics/track";
 import Reveal from "@/components/site/reveal";
 import SiteFooter from "@/components/site/site-footer";
 import SiteHeader from "@/components/site/site-header";
 import ThreadPlaceholder from "@/components/site/thread-placeholder";
 import { THREADS_CTA } from "@/content/threads";
 import { getPublishedThread, listPublishedThreads } from "@/lib/db/threads";
-import { SITE_NAME, absoluteUrl, breadcrumbJsonLd } from "@/lib/seo";
+import {
+  SITE_NAME,
+  absoluteUrl,
+  breadcrumbJsonLd,
+  clip,
+  pageMetadata,
+  publisherJsonLd,
+} from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Static and edge-cached instead of rendered on every request; admin saves
+// refresh it straight away, the hour is a backstop.
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const threads = await listPublishedThreads();
+  return threads.map((thread) => ({ slug: thread.id }));
+}
 
 export async function generateMetadata({
   params,
@@ -20,20 +35,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const thread = await getPublishedThread(slug);
-  if (!thread) return { title: "Thread not found" };
+  if (!thread) return { title: "Thread not found", robots: { index: false, follow: true } };
 
-  const description = thread.description.slice(0, 155);
-  return {
+  return pageMetadata({
     title: `${thread.name} Thread`,
-    description,
-    alternates: { canonical: `/threads/${slug}` },
-    openGraph: {
-      title: `${thread.name} · ${SITE_NAME} Threads`,
-      description,
-      url: `/threads/${slug}`,
-      ...(thread.image ? { images: [{ url: absoluteUrl(thread.image) }] } : {}),
-    },
-  };
+    description: clip(thread.description || `${thread.name} stitching thread from ${SITE_NAME}.`),
+    path: `/threads/${slug}`,
+    image: thread.image ? { url: thread.image, alt: thread.alt } : null,
+  });
 }
 
 /**
@@ -51,8 +60,33 @@ export default async function ThreadPage({ params }: { params: Promise<{ slug: s
 
   const others = (await listPublishedThreads()).filter((t) => t.id !== thread.id).slice(0, 3);
 
+  const url = absoluteUrl(`/threads/${slug}`);
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "@id": `${url}#product`,
+    name: `${thread.name} Thread`,
+    description: thread.description,
+    url,
+    category: "Stitching thread",
+    ...(thread.image ? { image: [absoluteUrl(thread.image)] } : {}),
+    brand: { "@type": "Brand", name: SITE_NAME },
+    manufacturer: publisherJsonLd(),
+    ...(thread.updatedAt ? { dateModified: thread.updatedAt } : {}),
+    ...(thread.properties.length
+      ? {
+          additionalProperty: thread.properties.map((property) => ({
+            "@type": "PropertyValue",
+            name: "Property",
+            value: property,
+          })),
+        }
+      : {}),
+  };
+
   return (
     <>
+      <JsonLd data={productJsonLd} />
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "Home", path: "/" },
@@ -62,6 +96,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ slug: s
       />
       <SiteHeader />
       <main className="bg-ivory">
+        <TrackView kind="thread" slug={thread.id} title={thread.name} />
         <section className="mx-auto max-w-7xl px-6 pt-12 pb-24 md:px-10 md:pt-16 md:pb-32">
           <Reveal>
             <Link
@@ -131,7 +166,11 @@ export default async function ThreadPage({ params }: { params: Promise<{ slug: s
               <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-3">
                 {others.map((other, i) => (
                   <Reveal key={other.id} delay={i * 100}>
-                    <Link href={`/threads/${other.id}`} className="group block">
+                    <Link
+                      href={`/threads/${other.id}`}
+                      {...trackCard("thread", other.id)}
+                      className="group block"
+                    >
                       <div className="relative aspect-4/5 overflow-hidden rounded-2xl bg-ink/5">
                         {other.image ? (
                           <Image

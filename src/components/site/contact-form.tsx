@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { metaTrack } from "@/lib/meta-pixel";
 import { Field, SubmitBar, fieldClass } from "./form-field";
 
 /**
@@ -33,6 +34,8 @@ export default function ContactForm() {
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Could not send your message.");
+      // A sent enquiry is the conversion Meta ads optimise for.
+      metaTrack("Lead", { content_name: "Contact form" });
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send your message.");

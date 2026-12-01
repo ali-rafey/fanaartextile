@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { trackCard } from "@/components/analytics/track";
 import BlogPlaceholder from "@/components/site/blog-placeholder";
 import Reveal from "@/components/site/reveal";
 import { BLOG_SECTION } from "@/content/blogs";
@@ -17,7 +18,7 @@ import { listPublishedPosts } from "@/lib/db/blogs";
  */
 function Card({ post, lead = false }: { post: BlogPost; lead?: boolean }) {
   return (
-    <Link href={post.href} className="group block">
+    <Link href={post.href} {...trackCard("blog", post.id)} className="group block">
       <div
         className={`relative overflow-hidden rounded-2xl bg-ink/5 ${
           lead ? "aspect-4/3" : "aspect-3/2"

@@ -1,9 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { isAdminRequest } from "@/lib/admin-guard";
-import { deleteFabric, seedFabricsFromContent, upsertFabric } from "@/lib/db/fabrics";
+import {
+  deleteFabric,
+  fabricStatus,
+  seedFabricsFromContent,
+  upsertFabric,
+} from "@/lib/db/fabrics";
+import { pingIndexNow } from "@/lib/indexnow";
+import { revalidateSite } from "@/lib/revalidate-site";
 
 async function assertAdmin() {
   if (!(await isAdminRequest())) throw new Error("Unauthorized.");
@@ -25,11 +32,9 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-function refresh(slug?: string) {
-  revalidatePath("/admin/fabrics");
-  revalidatePath("/fabrics");
-  if (slug) revalidatePath(`/fabrics/${slug}`);
-}
+// A fabric appears on its own page, the library, the navbar panel on every
+// page, the sitemap and llms.txt — so an edit refreshes the whole site.
+const refresh = revalidateSite;
 
 export async function saveFabric(formData: FormData) {
   await assertAdmin();
@@ -62,9 +67,11 @@ export async function saveFabric(formData: FormData) {
     root: lines(formData, "root"),
     sort_order: Number(formData.get("sort_order")) || 0,
     published: formData.get("published") === "on",
+    status: fabricStatus(str(formData, "status")),
   });
 
-  refresh(slug);
+  refresh();
+  after(() => pingIndexNow([`/fabrics/${slug}`, "/fabrics"]));
   redirect("/admin/fabrics");
 }
 

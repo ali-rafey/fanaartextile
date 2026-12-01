@@ -19,7 +19,10 @@ export const ALLOWED_BOTS = [
   "Slurp",
   "YandexBot",
   "Applebot",
-  // AI assistants / agents
+  // AI assistants / agents — search indexers (OAI-SearchBot, Claude-SearchBot,
+  // PerplexityBot…), live fetchers acting for a user (ChatGPT-User,
+  // Claude-User, Perplexity-User…) and the training crawlers that decide
+  // whether a model knows the brand at all.
   "GPTBot",
   "OAI-SearchBot",
   "ChatGPT-User",
@@ -30,10 +33,18 @@ export const ALLOWED_BOTS = [
   "PerplexityBot",
   "Perplexity-User",
   "Google-Extended",
+  "GoogleOther",
+  "Google-CloudVertexBot",
   "Applebot-Extended",
+  "Amazonbot",
+  "DuckAssistBot",
+  "MistralAI-User",
   "CCBot",
   "Meta-ExternalAgent",
+  "Meta-ExternalFetcher",
+  "FacebookBot",
   "cohere-ai",
+  "YouBot",
   // Social link unfurlers — these render your share previews
   "facebookexternalhit",
   "Twitterbot",

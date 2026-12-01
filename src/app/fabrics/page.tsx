@@ -4,23 +4,30 @@ import Link from "next/link";
 import Reveal from "@/components/site/reveal";
 import SiteFooter from "@/components/site/site-footer";
 import SiteHeader from "@/components/site/site-header";
+import MakingBadge from "@/components/site/making-badge";
+import { trackCard } from "@/components/analytics/track";
 import { FABRICS_CATEGORIES, FABRICS_INDEX } from "@/content/fabrics";
 import { listPublishedFabrics } from "@/lib/db/fabrics";
 import JsonLd from "@/components/seo/json-ld";
-import { absoluteUrl, breadcrumbJsonLd } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Fabrics",
-  description:
-    "Explore the Fanaar fabric library — twill, jersey, piqué, fleece, French terry and interlock. Full specifications: composition, GSM, dye class, finish and width.",
-  alternates: { canonical: "/fabrics" },
-  openGraph: {
-    title: "Fabrics · Fanaar Textile",
-    description:
-      "Explore the Fanaar fabric library — twill, jersey, piqué, fleece, French terry and interlock. Full specifications: composition, GSM, dye class, finish and width.",
-    url: "/fabrics",
-  },
-};
+export const revalidate = 3600;
+
+/** "A, B and C" */
+const listOf = (names: string[]) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+// Built from the live catalogue: the old fixed description named six
+// constructions the library no longer carries.
+export async function generateMetadata(): Promise<Metadata> {
+  const fabrics = await listPublishedFabrics();
+  const names = listOf(fabrics.map((fabric) => fabric.name.toLowerCase()));
+  return pageMetadata({
+    title: "Fabrics",
+    description: `Explore the Fanaar fabric library${names ? ` — ${names}` : ""}. Full specifications for each: composition, GSM, dye class, finish and width.`,
+    path: "/fabrics",
+  });
+}
 
 export default async function FabricsPage() {
   const fabrics = await listPublishedFabrics();
@@ -122,7 +129,11 @@ export default async function FabricsPage() {
             <div className="mt-14 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
               {fabrics.map((fabric, i) => (
                 <Reveal key={fabric.slug} delay={(i % 3) * 110}>
-                  <Link href={`/fabrics/${fabric.slug}`} className="group block">
+                  <Link
+                    href={`/fabrics/${fabric.slug}`}
+                    {...trackCard("fabric", fabric.slug)}
+                    className="group block"
+                  >
                     <div className="relative aspect-3/4 overflow-hidden rounded-2xl bg-ink/5">
                       <Image
                         src={fabric.image}
@@ -131,6 +142,9 @@ export default async function FabricsPage() {
                         sizes="(min-width: 1024px) 32vw, (min-width: 640px) 46vw, 100vw"
                         className="object-cover transition-transform duration-[1100ms] ease-lux group-hover:scale-[1.03] motion-reduce:transition-none"
                       />
+                      {fabric.status === "in-making" ? (
+                        <MakingBadge overlay className="absolute top-4 left-4" />
+                      ) : null}
                     </div>
 
                     <div className="mt-5 flex items-baseline justify-between gap-4">

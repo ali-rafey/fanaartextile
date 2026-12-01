@@ -2,10 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces } from "next/font/google";
 import Analytics from "@/components/analytics";
 import {
+  DEFAULT_TITLE,
   OG_IMAGE,
   SITE_DESCRIPTION,
   SITE_NAME,
-  SITE_TAGLINE,
   SITE_URL,
 } from "@/lib/seo";
 import "./globals.css";
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   // this, social previews and canonicals silently break in production.
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    default: DEFAULT_TITLE,
     template: `%s · ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -30,34 +30,32 @@ export const metadata: Metadata = {
   keywords: [
     "lounge fabric",
     "loungewear fabric",
-    "premium textile supplier",
-    "fabric manufacturer",
-    "jersey fabric",
-    "twill fabric",
-    "piqué fabric",
-    "French terry fabric",
-    "fleece fabric",
-    "interlock fabric",
+    "premium fabric supplier",
+    "textile house",
+    "fabric sourcing",
+    "stitching thread",
     "GSM fabric testing",
     "Fanaar Textile",
   ],
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
-  alternates: { canonical: "/" },
+  // No canonical here: a layout-level canonical is inherited by any page that
+  // forgets its own and quietly tells Google that page is the homepage. Every
+  // page sets its own through pageMetadata() in lib/seo.ts.
+  //
+  // These Open Graph / Twitter values are only the fallback for pages without
+  // their own (the 404); pageMetadata() replaces them in full per page.
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
-    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    title: DEFAULT_TITLE,
     description: SITE_DESCRIPTION,
-    url: SITE_URL,
     locale: "en_US",
     images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
-    description: SITE_DESCRIPTION,
     images: [OG_IMAGE.url],
   },
   robots: {
@@ -88,7 +86,11 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={fraunces.variable}>
+    // data-scroll-behavior: globals.css scrolls smoothly for the navbar's
+    // in-page anchors, and since Next.js 16 that also made every page change
+    // glide down the old page instead of jumping to the top. This attribute
+    // has Next switch smooth scrolling off for navigations only.
+    <html lang="en" className={fraunces.variable} data-scroll-behavior="smooth">
       <body>
         {children}
         <Analytics />

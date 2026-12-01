@@ -9,7 +9,7 @@ const base = {
   "aria-hidden": true,
 };
 
-export type IconName = "grid" | "play" | "layers" | "spool" | "book" | "chat";
+export type IconName = "grid" | "chart" | "play" | "layers" | "spool" | "book" | "chat";
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
   return (
@@ -20,6 +20,14 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
           <rect x="13.5" y="3" width="7.5" height="7.5" rx="2" />
           <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" />
           <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" />
+        </>
+      )}
+      {name === "chart" && (
+        <>
+          <path d="M4 20h16" />
+          <path d="M7 16.5V11" />
+          <path d="M12 16.5V6.5" />
+          <path d="M17 16.5v-4" />
         </>
       )}
       {name === "play" && (

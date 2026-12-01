@@ -5,13 +5,28 @@ import { notFound } from "next/navigation";
 import Reveal from "@/components/site/reveal";
 import SiteFooter from "@/components/site/site-footer";
 import SiteHeader from "@/components/site/site-header";
-import { FABRIC_CTA, FABRICS } from "@/content/fabrics";
+import MakingBadge from "@/components/site/making-badge";
+import { TrackView, trackCard } from "@/components/analytics/track";
+import { FABRIC_CTA, FABRIC_STATUS_LABEL } from "@/content/fabrics";
 import { getPublishedFabric, listPublishedFabrics } from "@/lib/db/fabrics";
 import JsonLd from "@/components/seo/json-ld";
-import { SITE_NAME, absoluteUrl, breadcrumbJsonLd } from "@/lib/seo";
+import {
+  SITE_NAME,
+  absoluteUrl,
+  breadcrumbJsonLd,
+  clip,
+  pageMetadata,
+  publisherJsonLd,
+} from "@/lib/seo";
 
-export function generateStaticParams() {
-  return FABRICS.map((fabric) => ({ slug: fabric.slug }));
+// Pre-render every published fabric (not the old built-in list, whose slugs
+// no longer match the catalogue); new ones render on first visit. Admin saves
+// refresh the pages straight away; the hour is a backstop for direct edits.
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const fabrics = await listPublishedFabrics();
+  return fabrics.map((fabric) => ({ slug: fabric.slug }));
 }
 
 export async function generateMetadata({
@@ -21,31 +36,29 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const fabric = await getPublishedFabric(slug);
-  if (!fabric) return { title: "Fabric not found" };
+  if (!fabric) return { title: "Fabric not found", robots: { index: false, follow: true } };
 
-  const description = `${fabric.name} — ${fabric.tagline} ${fabric.specs.composition}, ${fabric.specs.weight}. ${fabric.intro}`.slice(
-    0,
-    300
+  const facts = [fabric.specs.composition, fabric.specs.weight].filter(Boolean).join(", ");
+  const description = clip(
+    [`${fabric.name} — ${fabric.tagline}`, facts && `${facts}.`, fabric.intro]
+      .filter(Boolean)
+      .join(" ")
   );
 
   return {
-    title: `${fabric.name} Fabric`,
-    description,
+    ...pageMetadata({
+      title: `${fabric.name} Fabric`,
+      description,
+      path: `/fabrics/${fabric.slug}`,
+      image: { url: fabric.image, alt: fabric.alt },
+    }),
     keywords: [
       `${fabric.name.toLowerCase()} fabric`,
       `${fabric.name.toLowerCase()} ${fabric.family.toLowerCase()}`,
       fabric.category.toLowerCase(),
       "lounge fabric",
       "loungewear fabric supplier",
-    ],
-    alternates: { canonical: `/fabrics/${fabric.slug}` },
-    openGraph: {
-      type: "article",
-      title: `${fabric.name} Fabric · ${SITE_NAME}`,
-      description,
-      url: `/fabrics/${fabric.slug}`,
-      images: [{ url: fabric.image, alt: fabric.alt }],
-    },
+    ].filter(Boolean),
   };
 }
 
@@ -71,23 +84,33 @@ export default async function FabricDetailPage({
     .filter((f) => f.slug !== fabric.slug)
     .slice(0, 3);
 
+  const inMaking = fabric.status === "in-making";
+  const url = absoluteUrl(`/fabrics/${fabric.slug}`);
+
+  // No Offer block: there's no public price, and an Offer without one is a
+  // structured-data error. Availability travels as a property instead.
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
+    "@id": `${url}#product`,
     name: `${fabric.name} Fabric`,
-    description: fabric.intro,
+    description: [fabric.tagline, fabric.intro].filter(Boolean).join(" "),
     image: [absoluteUrl(fabric.image)],
-    url: absoluteUrl(`/fabrics/${fabric.slug}`),
-    category: `${fabric.family} — ${fabric.category}`,
+    url,
+    category: [fabric.family, fabric.category].filter(Boolean).join(" — "),
     brand: { "@type": "Brand", name: SITE_NAME },
-    material: fabric.specs.composition,
+    manufacturer: publisherJsonLd(),
+    material: fabric.specs.composition || undefined,
+    ...(fabric.updatedAt ? { dateModified: fabric.updatedAt } : {}),
     additionalProperty: [
+      { name: "Availability", value: FABRIC_STATUS_LABEL[inMaking ? "in-making" : "available"] },
       { name: "Composition", value: fabric.specs.composition },
       { name: "Construction", value: fabric.specs.construction },
       { name: "Weight", value: fabric.specs.weight },
       { name: "Dye class", value: fabric.specs.dyeClass },
       { name: "Finish", value: fabric.specs.finish },
       { name: "Width", value: fabric.specs.width },
+      ...fabric.bestFor.map((use) => ({ name: "Best used for", value: use })),
     ]
       .filter((spec) => spec.value)
       .map((spec) => ({
@@ -109,6 +132,7 @@ export default async function FabricDetailPage({
       />
       <SiteHeader />
       <main className="bg-ivory">
+        <TrackView kind="fabric" slug={fabric.slug} title={fabric.name} />
         {/* Breadcrumb */}
         <div className="mx-auto max-w-6xl px-6 pt-10">
           <nav className="font-mono text-[0.62rem] uppercase tracking-[0.2em] text-ink/60">
@@ -145,6 +169,7 @@ export default async function FabricDetailPage({
                 <p className="font-mono text-[0.65rem] uppercase tracking-[0.3em] text-clay">
                   {fabric.family} · {fabric.category}
                 </p>
+                {inMaking ? <MakingBadge className="mt-5" /> : null}
                 <h1 className="mt-5 font-display text-5xl leading-[1.02] tracking-tight text-ink md:text-6xl">
                   {fabric.name}
                 </h1>
@@ -265,7 +290,7 @@ export default async function FabricDetailPage({
             <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-3">
               {related.map((f, i) => (
                 <Reveal key={f.slug} delay={i * 100}>
-                  <Link href={`/fabrics/${f.slug}`} className="group block">
+                  <Link href={`/fabrics/${f.slug}`} {...trackCard("fabric", f.slug)} className="group block">
                     <div className="relative aspect-4/5 overflow-hidden rounded-2xl bg-ink/5">
                       <Image
                         src={f.image}
@@ -274,6 +299,9 @@ export default async function FabricDetailPage({
                         sizes="(min-width: 640px) 30vw, 100vw"
                         className="object-cover transition-transform duration-[1100ms] ease-lux group-hover:scale-[1.03]"
                       />
+                      {f.status === "in-making" ? (
+                        <MakingBadge overlay className="absolute top-3 left-3" />
+                      ) : null}
                     </div>
                     <h3 className="mt-4 font-display text-xl text-ink">{f.name}</h3>
                     <p className="mt-1 font-mono text-[0.6rem] uppercase tracking-[0.18em] text-clay">

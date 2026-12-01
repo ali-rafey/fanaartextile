@@ -14,19 +14,14 @@ import {
   ABOUT_PSYCHOLOGY,
   ABOUT_VALUES,
 } from "@/content/about";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About Us",
   description:
     "Fanaar Textile is a craft-led lounge fabric house — audited mills, lab-tested batches and small-batch finishing, built on traceable origins and honest pricing.",
-  alternates: { canonical: "/about" },
-  openGraph: {
-    title: "About Us · Fanaar Textile",
-    description:
-      "Fanaar Textile is a craft-led lounge fabric house — audited mills, lab-tested batches and small-batch finishing, built on traceable origins and honest pricing.",
-    url: "/about",
-  },
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   const hasPortrait = Boolean(ABOUT_FOUNDER.portrait);

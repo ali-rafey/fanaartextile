@@ -4,19 +4,14 @@ import Reveal from "@/components/site/reveal";
 import SiteFooter from "@/components/site/site-footer";
 import SiteHeader from "@/components/site/site-header";
 import { FEEDBACK_LOOP } from "@/content/feedback";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Feedback",
   description:
     "Share your experience with Fanaar fabric. Your feedback flows straight back into how we source, test and finish every collection.",
-  alternates: { canonical: "/feedback" },
-  openGraph: {
-    title: "Feedback · Fanaar Textile",
-    description:
-      "Share your experience with Fanaar fabric. Your feedback flows straight back into how we source, test and finish every collection.",
-    url: "/feedback",
-  },
-};
+  path: "/feedback",
+});
 
 export default function FeedbackPage() {
   return (

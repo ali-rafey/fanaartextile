@@ -1,9 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { isAdminRequest } from "@/lib/admin-guard";
 import { deleteThread, seedThreadsFromContent, upsertThread } from "@/lib/db/threads";
+import { pingIndexNow } from "@/lib/indexnow";
+import { revalidateSite } from "@/lib/revalidate-site";
 
 async function assertAdmin() {
   if (!(await isAdminRequest())) throw new Error("Unauthorized.");
@@ -24,10 +26,9 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-function refresh() {
-  revalidatePath("/admin/threads");
-  revalidatePath("/threads");
-}
+// Threads also appear in the navbar panel on every page, the sitemap and
+// llms.txt — refresh the whole site, not just /threads.
+const refresh = revalidateSite;
 
 export async function saveThread(formData: FormData) {
   await assertAdmin();
@@ -35,10 +36,11 @@ export async function saveThread(formData: FormData) {
   const id = str(formData, "id");
   const name = str(formData, "name");
   if (!name) throw new Error("Name is required.");
+  const slug = slugify(str(formData, "slug") || name);
 
   await upsertThread({
     ...(id ? { id } : {}),
-    slug: slugify(str(formData, "slug") || name),
+    slug,
     name,
     description: str(formData, "description"),
     properties: lines(formData, "properties"),
@@ -49,6 +51,7 @@ export async function saveThread(formData: FormData) {
   });
 
   refresh();
+  after(() => pingIndexNow([`/threads/${slug}`, "/threads"]));
   redirect("/admin/threads");
 }
 

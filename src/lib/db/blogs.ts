@@ -20,6 +20,8 @@ export interface BlogRow {
   alt: string;
   sort_order: number;
   published: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export function rowToPost(row: BlogRow): BlogPost {
@@ -30,6 +32,8 @@ export function rowToPost(row: BlogRow): BlogPost {
     excerpt: row.excerpt,
     readTime: row.read_time,
     date: row.published_on,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
     image: row.image,
     alt: row.alt || row.title,
     href: `/blogs/${row.slug}`,

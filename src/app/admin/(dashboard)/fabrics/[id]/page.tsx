@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FABRIC_STATUS_LABEL } from "@/content/fabrics";
 import { getFabricRow } from "@/lib/db/fabrics";
 import { saveFabric } from "../actions";
 import ImageField from "@/components/admin/image-field";
@@ -69,6 +70,32 @@ export default async function FabricEditorPage({
               className={`mt-1.5 ${field}`}
             />
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="status" className={label}>
+            Status
+          </label>
+          <select
+            id="status"
+            name="status"
+            defaultValue={fabric?.status ?? "available"}
+            className={`mt-1.5 ${field}`}
+          >
+            <option value="available">{FABRIC_STATUS_LABEL.available}</option>
+            <option value="in-making">{FABRIC_STATUS_LABEL["in-making"]}</option>
+          </select>
+          <p className="mt-2 text-xs text-neutral-500">
+            &ldquo;In making&rdquo; puts a badge on this fabric across the site, for cloth that
+            is still being developed or produced.
+          </p>
+          {fabric && fabric.status === undefined ? (
+            <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Status can&rsquo;t be saved yet: run the v4 section of{" "}
+              <code className="rounded bg-amber-100 px-1">supabase/schema.sql</code> in the
+              Supabase SQL editor. Everything else saves as normal.
+            </p>
+          ) : null}
         </div>
 
         <div>

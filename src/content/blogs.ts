@@ -27,6 +27,9 @@ export interface BlogPost {
   readTime: string;
   /** Human-readable publish date. */
   date: string;
+  /** When the row was created / last edited in the admin portal (ISO). */
+  createdAt?: string;
+  updatedAt?: string;
   image: string | null;
   alt: string;
   href: string;

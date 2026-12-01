@@ -5,23 +5,18 @@ import BlogPlaceholder from "@/components/site/blog-placeholder";
 import Reveal from "@/components/site/reveal";
 import SiteFooter from "@/components/site/site-footer";
 import SiteHeader from "@/components/site/site-header";
+import { trackCard } from "@/components/analytics/track";
 import { BLOG_INDEX } from "@/content/blogs";
 import { listPublishedPosts } from "@/lib/db/blogs";
 import JsonLd from "@/components/seo/json-ld";
-import { SITE_NAME, absoluteUrl, breadcrumbJsonLd } from "@/lib/seo";
+import { SITE_NAME, absoluteUrl, breadcrumbJsonLd, pageMetadata, toIsoDate } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Journal",
   description:
     "The Fanaar journal — field notes on fibre, weave, GSM, colourfastness and fabric care from a working textile house.",
-  alternates: { canonical: "/blogs" },
-  openGraph: {
-    title: "Journal · Fanaar Textile",
-    description:
-      "The Fanaar journal — field notes on fibre, weave, GSM, colourfastness and fabric care from a working textile house.",
-    url: "/blogs",
-  },
-};
+  path: "/blogs",
+});
 
 export default async function BlogsPage({
   searchParams,
@@ -48,15 +43,19 @@ export default async function BlogsPage({
     name: `${SITE_NAME} Journal`,
     url: absoluteUrl("/blogs"),
     description: BLOG_INDEX.intro,
-    blogPost: posts.map((post) => ({
-      "@type": "BlogPosting",
-      headline: post.title,
-      description: post.excerpt,
-      articleSection: post.category,
-      url: absoluteUrl(post.href),
-      ...(post.image ? { image: absoluteUrl(post.image) } : {}),
-      publisher: { "@type": "Organization", name: SITE_NAME },
-    })),
+    blogPost: posts.map((post) => {
+      const published = toIsoDate(post.date) ?? post.createdAt?.slice(0, 10);
+      return {
+        "@type": "BlogPosting",
+        headline: post.title,
+        description: post.excerpt,
+        articleSection: post.category,
+        url: absoluteUrl(post.href),
+        ...(post.image ? { image: absoluteUrl(post.image) } : {}),
+        ...(published ? { datePublished: published } : {}),
+        publisher: { "@type": "Organization", name: SITE_NAME },
+      };
+    }),
   };
 
   return (
@@ -100,7 +99,11 @@ export default async function BlogsPage({
         {lead ? (
           <section className="mx-auto max-w-7xl px-6 pt-14 md:px-10 md:pt-20">
             <Reveal>
-              <Link href={lead.href} className="group grid gap-8 md:grid-cols-2 md:items-center md:gap-14">
+              <Link
+                href={lead.href}
+                {...trackCard("blog", lead.id)}
+                className="group grid gap-8 md:grid-cols-2 md:items-center md:gap-14"
+              >
                 <div className="relative aspect-4/3 overflow-hidden rounded-2xl bg-ink/5">
                   {lead.image ? (
                     <Image
@@ -138,7 +141,7 @@ export default async function BlogsPage({
           <div className="grid gap-x-8 gap-y-14 border-t border-ink/10 pt-14 sm:grid-cols-2 lg:grid-cols-3">
             {rest.map((post, i) => (
               <Reveal key={post.id} delay={(i % 3) * 110}>
-                <Link href={post.href} className="group block">
+                <Link href={post.href} {...trackCard("blog", post.id)} className="group block">
                   <div className="relative aspect-4/3 overflow-hidden rounded-2xl bg-ink/5">
                     {post.image ? (
                       <Image

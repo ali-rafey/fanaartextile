@@ -23,6 +23,8 @@ export interface Thread {
   properties: string[];
   image: string | null;
   alt: string;
+  /** Last edit in the admin portal (ISO), when the thread comes from the database. */
+  updatedAt?: string;
 }
 
 export const THREADS_HERO = {
